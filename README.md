@@ -48,13 +48,12 @@ A FastAPI + LangChain RAG service that accepts file uploads, builds FAISS vector
 4. Set up Ollama (if not already running):
 
    ```bash
-   ollama pull nomic-embed-text
-   ollama pull llama3.2  # or your preferred model
+   ollama pull nomic-embed-text   # embeddings run locally; answers come from Groq
    ```
 
 5. Configure environment variables:
 
-   Create a `.env` file (copy from `.env.template` if available):
+   Create a `.env` file in the project root:
 
    ```bash
    GROQ_API_KEY=your_groq_api_key_here
@@ -62,7 +61,7 @@ A FastAPI + LangChain RAG service that accepts file uploads, builds FAISS vector
    # Optional: CORS_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
    ```
 
-      Edit `.env` as needed (API_KEY, CORS_ORIGINS, model names, etc.).
+   Edit `.env` as needed (API_KEY, CORS_ORIGINS, model names, etc.).
 
    ## Run the backend
 
@@ -127,5 +126,22 @@ A FastAPI + LangChain RAG service that accepts file uploads, builds FAISS vector
 
    - Uploaded files are temporarily stored and removed after processing.
    - Vectorstores are persisted to `FAISS_PERSIST_DIR` and kept in an LRU cache in RAM.
-   - Sessions expire after `SESSION_TTL_HOURS` of inactivity.
+   - Sessions expire `SESSION_TTL_HOURS` after they are created (not after inactivity). Restarting the server forgets all sessions.
    - The backend requires a running Ollama instance (for embeddings) and a Groq API key (for LLM inference).
+
+## Tests
+
+```bash
+pip install pytest
+pytest test -q
+```
+
+The tests cover the single-user API in `rag_docu_reader/main.py` (the one described above).
+
+## Multi-user version (work in progress)
+
+`rag_docu_reader/app/` is a separate multi-user version with sign-up, login (JWT), per-user chats, a
+database, Redis and S3 storage. The `Dockerfile` and `docker-compose.yml` start this version
+(`app.main:app`), configured from `rag_docu_reader/.env.template`. It has no tests yet. Set a strong
+`SECRET_KEY` before running it anywhere public.
+
